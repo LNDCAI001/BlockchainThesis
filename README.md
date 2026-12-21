@@ -1,4 +1,12 @@
-# MedicalRecords Smart Contract Testing Documentation
+# Blockchain access control for synthetic records
+
+This UCT final-year project (EEE4022S) explores role-based access control in Solidity. [MedicalRecords2FAChain.sol](MedicalRecords2FAChain.sol) combines administrator permissions, record activation and a Chainlink callback for a second authorization check. The [design diagrams](DesignDiagrams/) outline the workflow.
+
+Use synthetic data only. The original testing notes below also describe a simplified variant and consent functions that are absent from this checkout. Use the Solidity source as the reference for available calls. Remix must resolve the Chainlink imports separately.
+
+The [MIT license](LICENSE) covers original material without a separate license notice. Both Solidity files retain their GPL-3.0 headers.
+
+## Original testing notes
 
 ## Overview
 This document provides instructions for testing the MedicalRecords smart contract. The contract manages medical records on the blockchain, with features for adding, updating, and viewing records, as well as managing doctor authorizations and patient consents.
