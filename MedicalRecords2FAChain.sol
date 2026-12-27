@@ -1,17 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0
 pragma solidity ^0.8.4;
 
-// Import Chainlink contracts for oracle integration
+// Importing Chainlink contracts for oracle integration
 import "@chainlink/contracts/src/v0.8/ChainlinkClient.sol";
 import "@chainlink/contracts/src/v0.8/ConfirmedOwner.sol";
-
-
 
 // MedicalRecords contract inherits from ChainlinkClient and ConfirmedOwner
 contract MedicalRecords is ChainlinkClient, ConfirmedOwner {
     using Chainlink for Chainlink.Request;
 
-    // Structure to hold medical record data
+    // Struct to hold medical record data
     struct Record {
         string patientName;
         uint256 dateAdded;
@@ -30,6 +28,9 @@ contract MedicalRecords is ChainlinkClient, ConfirmedOwner {
 
     // Mapping to track doctors with activation/deactivation privileges
     mapping(address => bool) public doctorsWithActivationPrivilege;
+
+    // Mapping to track patient's consent revocation
+    mapping(address => mapping(address => bool)) public patientRevokedConsent;
 
     // Enum to represent the state of the contract
     enum State { Created, Active, Inactive }
@@ -51,6 +52,19 @@ contract MedicalRecords is ChainlinkClient, ConfirmedOwner {
     error InvalidState();
     error RecordNotFound();
     error Unauthorized();
+
+    // Events to log important actions
+    event RecordAdded(address indexed patient, string patientName);
+    event RecordUpdated(address indexed patient, string diagnosis);
+    event RecordActivated(address indexed patient);
+    event RecordDeactivated(address indexed patient);
+    event DoctorAuthorized(address indexed doctor);
+    event DoctorDeauthorized(address indexed doctor);
+    event DoctorActivationPrivilegeGranted(address indexed doctor);
+    event DoctorActivationPrivilegeRevoked(address indexed doctor);
+    event ConsentRevoked(address indexed patient, address indexed doctor);
+    event ConsentRestored(address indexed patient, address indexed doctor);
+    event RequestGAPINCheckFulfilled(bytes32 indexed requestId, bool allowed);
 
     // Modifiers for access control and state management
     modifier onlyAdmin() {
@@ -84,44 +98,13 @@ contract MedicalRecords is ChainlinkClient, ConfirmedOwner {
         _;
     }
 
-    // Events to log important actions
-    event RecordAdded(address indexed patient, string patientName);
-    event RecordUpdated(address indexed patient, string diagnosis);
-    event RecordActivated(address indexed patient);
-    event RecordDeactivated(address indexed patient);
-    event DoctorAuthorized(address indexed doctor);
-    event DoctorDeauthorized(address indexed doctor);
-    event DoctorActivationPrivilegeGranted(address indexed doctor);
-    event DoctorActivationPrivilegeRevoked(address indexed doctor);
-    event RequestGAPINCheckFulfilled(bytes32 indexed requestId, bool allowed);
-
-    // // Constructor to set up the contract
-    // constructor() ConfirmedOwner(msg.sender) {
-    //     admin = msg.sender;
-    //     state = State.Created;
-
-    //     // Set the address of the LINK token for Sepolia testnet
-    //     _setChainlinkToken(0x779877A7B0D9E8603169DdbD7836e478b4624789);
-        
-    //     // Set the oracle address (replace with actual oracle address)
-    //     oracle = 0x6090149792dAAeE9D1D568c9f9a6F6B46AA29eFD;
-        
-    //     // Set the Job ID (replace with actual Job ID)
-    //     jobId = "7d80a6386ef543a3abb52817f6707e3b";
-        
-    //     // Set the Chainlink fee
-    //     fee = 0.1 * 10 ** 18; // 0.1 LINK
-    // }
-
-    //Proper adresses 
-    // oracle = 0x6090149792dAAeE9D1D568c9f9a6F6B46AA29eFD
-    //Job ID = c1c5e92880894eb6b27d3cae19670aa3 (for GET > bool)
-
+    // Constructor to set up the contract
     constructor() ConfirmedOwner(msg.sender) {
         admin = msg.sender;
         state = State.Created;
     }
 
+    // Function to set up Chainlink oracle
     function setupChainlink(address _link, address _oracle, bytes32 _jobId) external onlyAdmin {
         _setChainlinkToken(_link);
         oracle = _oracle;
@@ -130,13 +113,18 @@ contract MedicalRecords is ChainlinkClient, ConfirmedOwner {
     }
 
     // Function to request 2FA check
-  function requestGAPINCheck(string memory _customerId, int256 _hashedpin) public {
+     function requestGAPINCheck(string memory _customerId, int256 _hashedpin) public {
     Chainlink.Request memory req = _buildChainlinkRequest(jobId, address(this), this.fulfillGAPINCheck.selector);
     Chainlink._add(req, "customerid", _customerId);
     Chainlink._addInt(req, "hashedpin", _hashedpin);
     Chainlink._add(req, "path", "result");
     _sendChainlinkRequestTo(oracle, req, fee);
 }
+
+    // Function to simulate 2FA check (for testing purposes)
+    function testSetPermission(bool _allowed) public onlyAdmin {
+        currentPermission = _allowed;
+    }
 
     // Callback function for 2FA check
     function fulfillGAPINCheck(bytes32 _requestId, bool _allowed) public recordChainlinkFulfillment(_requestId) {
@@ -165,9 +153,36 @@ contract MedicalRecords is ChainlinkClient, ConfirmedOwner {
     {
         if (!records[patient].isActive)
             revert RecordNotFound();
+        if (patientRevokedConsent[patient][msg.sender])
+            revert Unauthorized();
         records[patient].diagnosis = newDiagnosis;
         emit RecordUpdated(patient, newDiagnosis);
         currentPermission = false; // Reset permission after use
+    }
+
+    // Function to view a medical record (only callable by the patient or authorized doctors)
+    function viewRecord(address patient) 
+        public 
+        view 
+        returns (string memory patientName, uint256 dateAdded, string memory diagnosis, bool isActive) 
+    {
+        require(msg.sender == patient || (authorizedDoctors[msg.sender] && !patientRevokedConsent[patient][msg.sender]) || msg.sender == admin, "Unauthorized access");
+        Record memory record = records[patient];
+        return (record.patientName, record.dateAdded, record.diagnosis, record.isActive);
+    }
+
+    // Function for patients to revoke consent from a specific doctor
+    function revokeConsent(address doctor) external {
+        require(records[msg.sender].isActive, "No active record found");
+        patientRevokedConsent[msg.sender][doctor] = true;
+        emit ConsentRevoked(msg.sender, doctor);
+    }
+
+    // Function for patients to restore consent to a specific doctor
+    function restoreConsent(address doctor) external {
+        require(records[msg.sender].isActive, "No active record found");
+        patientRevokedConsent[msg.sender][doctor] = false;
+        emit ConsentRestored(msg.sender, doctor);
     }
 
     // Function to activate a medical record (only callable by authorized doctors with activation privilege and 2FA)

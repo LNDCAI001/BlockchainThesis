@@ -1,6 +1,6 @@
 {
 	"compiler": {
-		"version": "0.8.27+commit.40a35a09"
+		"version": "0.8.26+commit.8a97fa7a"
 	},
 	"language": "Solidity",
 	"output": {
@@ -77,6 +77,44 @@
 					}
 				],
 				"name": "ChainlinkRequested",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "patient",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "doctor",
+						"type": "address"
+					}
+				],
+				"name": "ConsentRestored",
+				"type": "event"
+			},
+			{
+				"anonymous": false,
+				"inputs": [
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "patient",
+						"type": "address"
+					},
+					{
+						"indexed": true,
+						"internalType": "address",
+						"name": "doctor",
+						"type": "address"
+					}
+				],
+				"name": "ConsentRevoked",
 				"type": "event"
 			},
 			{
@@ -449,6 +487,30 @@
 						"internalType": "address",
 						"name": "",
 						"type": "address"
+					},
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
+					}
+				],
+				"name": "patientRevokedConsent",
+				"outputs": [
+					{
+						"internalType": "bool",
+						"name": "",
+						"type": "bool"
+					}
+				],
+				"stateMutability": "view",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "",
+						"type": "address"
 					}
 				],
 				"name": "records",
@@ -503,7 +565,33 @@
 						"type": "address"
 					}
 				],
+				"name": "restoreConsent",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "doctor",
+						"type": "address"
+					}
+				],
 				"name": "revokeActivationPrivilege",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "doctor",
+						"type": "address"
+					}
+				],
+				"name": "revokeConsent",
 				"outputs": [],
 				"stateMutability": "nonpayable",
 				"type": "function"
@@ -547,6 +635,19 @@
 			{
 				"inputs": [
 					{
+						"internalType": "bool",
+						"name": "_allowed",
+						"type": "bool"
+					}
+				],
+				"name": "testSetPermission",
+				"outputs": [],
+				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
 						"internalType": "address",
 						"name": "to",
 						"type": "address"
@@ -573,6 +674,40 @@
 				"name": "updateRecord",
 				"outputs": [],
 				"stateMutability": "nonpayable",
+				"type": "function"
+			},
+			{
+				"inputs": [
+					{
+						"internalType": "address",
+						"name": "patient",
+						"type": "address"
+					}
+				],
+				"name": "viewRecord",
+				"outputs": [
+					{
+						"internalType": "string",
+						"name": "patientName",
+						"type": "string"
+					},
+					{
+						"internalType": "uint256",
+						"name": "dateAdded",
+						"type": "uint256"
+					},
+					{
+						"internalType": "string",
+						"name": "diagnosis",
+						"type": "string"
+					},
+					{
+						"internalType": "bool",
+						"name": "isActive",
+						"type": "bool"
+					}
+				],
+				"stateMutability": "view",
 				"type": "function"
 			},
 			{
@@ -733,11 +868,11 @@
 			]
 		},
 		"MedicalRecords2FAChain.sol": {
-			"keccak256": "0x55c569e4fe4fa534708cead811213ebe8dafaa233faeb28485fb15c752463f00",
+			"keccak256": "0x36e770848e6150c4fda07bbeac6c4085d5a824e001afb0f84baf46f79c9d92ea",
 			"license": "GPL-3.0",
 			"urls": [
-				"bzz-raw://2632551dfc57f322028c8b442852a9d8dfbe2ccb897593246107916f4830ea2f",
-				"dweb:/ipfs/Qmemar8utmwWFKpCfBBoRm7mHKNy9FKWJbSFWKLZGHppv5"
+				"bzz-raw://7880ac3556607c0393faddf6fe928b5db542fe678ddbcd9a49190a34c4c7f6b9",
+				"dweb:/ipfs/Qmb7wJY9JsJf6bkynvW432ZjDb2cSYRqfdb94q1kj1V7F6"
 			]
 		}
 	},

@@ -1,8 +1,10 @@
 # Blockchain access control for synthetic records
 
-This UCT final-year project (EEE4022S) explores role-based access control in Solidity. [MedicalRecords2FAChain.sol](MedicalRecords2FAChain.sol) combines administrator permissions, record activation and a Chainlink callback for a second authorization check. The [design diagrams](DesignDiagrams/) outline the workflow.
+This UCT final-year project (EEE4022S) explores role-based access control in Solidity. [MedicalRecords2FAChain.sol](MedicalRecords2FAChain.sol) combines administrator permissions, patient consent, record activation and a Chainlink callback for a second authorization check. The [design diagrams](DesignDiagrams/) outline the workflow.
 
-Use synthetic data only. The original testing notes below also describe a simplified variant and consent functions that are absent from this checkout. Use the Solidity source as the reference for available calls. Remix must resolve the Chainlink imports separately.
+**Patient consent.** A patient can withdraw a doctor's access with `revokeConsent(address)` and give it back with `restoreConsent(address)`. After that the doctor can't update the record or read it through `viewRecord`. In real use, patients would also sign a consent form before their records were added.
+
+**Limits.** Use synthetic data only. Consent here controls what the contract's functions allow; it doesn't hide data, because anything stored on a public blockchain can be read. `testSetPermission` lets the administrator skip the second check for testing and must be removed before any real use. Remix must resolve the Chainlink imports separately.
 
 The [MIT license](LICENSE) covers original material without a separate license notice. Both Solidity files retain their GPL-3.0 headers.
 
